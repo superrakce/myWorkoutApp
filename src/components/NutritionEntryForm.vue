@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { foods } from '../data/catalog.js'
 import { uid, intake } from '../services/domain.js'
+import MealPhotoEstimate from './MealPhotoEstimate.vue'
 const props = defineProps({
     date: { type: String, required: true },
     entry: Object,
@@ -34,6 +35,15 @@ const visible = computed(() =>
       Number(serving.value),
     ),
   )
+function applyPhoto(estimate) {
+  search.value = ''
+  selected.value = 'custom'
+  name.value = estimate.name
+  mode.value = 'total'
+  amount.value = 100
+  kcal.value = estimate.kcal
+  protein.value = carbs.value = fat.value = ''
+}
 function save() {
   const f = food.value,
     scale =
@@ -65,6 +75,7 @@ function save() {
 <template>
   <form class="nutrition-form" @submit.prevent="save">
     <h2>{{ t(entry ? 'edit' : 'logMeal') }}</h2>
+    <MealPhotoEstimate v-if="!entry" :date="date" @apply="applyPhoto" />
     <label
       >{{ t('meal')
       }}<select v-model="meal">

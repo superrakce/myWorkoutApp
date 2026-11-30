@@ -11,7 +11,9 @@ import Nutrition from './views/Nutrition.vue'
 import Body from './views/Body.vue'
 import Settings from './views/Settings.vue'
 import Player from './views/Player.vue'
+import { captureOpenRouterReturn } from './services/mealPhotoAi.js'
 import './assets/main.css'
+captureOpenRouterReturn()
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
