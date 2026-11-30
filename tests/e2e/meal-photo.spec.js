@@ -58,10 +58,11 @@ test('Puter uses a user-initiated authorization and applies a photo estimate wit
 
 test('OpenRouter exchanges the matched PKCE callback and sends a photo with an in-memory key', async ({
   page,
+  context,
 }) => {
   let challenge
   let exchanges = 0
-  await page.route(
+  await context.route(
     (url) => url.origin === 'https://openrouter.ai' && url.pathname === '/auth',
     (route) => {
       const url = new URL(route.request().url())
@@ -76,28 +77,32 @@ test('OpenRouter exchanges the matched PKCE callback and sends a photo with an i
       })
     },
   )
-  await page.route('https://openrouter.ai/api/v1/**', (route) => {
-    const request = route.request()
-    const headers = {
-      'access-control-allow-origin': '*',
-      'access-control-allow-methods': 'POST,OPTIONS',
-      'access-control-allow-headers': 'authorization,content-type',
-    }
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
-    const body = request.postDataJSON()
-    if (request.url().endsWith('/auth/keys')) {
+  // Stub fetch after the cross-site navigation so the WebKit process swap cannot bypass the test route.
+  await page.exposeFunction('photoApiFixture', (url, request) => {
+    const body = JSON.parse(request.body)
+    if (url.endsWith('/auth/keys')) {
       exchanges++
       expect(body.code).toBe('test-code')
       expect(createHash('sha256').update(body.code_verifier).digest('base64url')).toBe(challenge)
-      return route.fulfill({ headers, json: { key: 'mock-ai-key' } })
+      return { key: 'mock-ai-key' }
     }
-    expect(request.headers().authorization).toBe('Bearer mock-ai-key')
+    expect(request.headers.Authorization).toBe('Bearer mock-ai-key')
     expect(body.model).toBe('google/gemma-4-31b-it:free')
     expect(body.messages[0].content[1].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
-    return route.fulfill({
-      headers,
-      json: { choices: [{ message: { content: JSON.stringify(estimate) } }] },
-    })
+    return { choices: [{ message: { content: JSON.stringify(estimate) } }] }
+  })
+  await page.addInitScript(() => {
+    const original = window.fetch.bind(window)
+    window.fetch = async (url, init) => {
+      if (
+        url !== 'https://openrouter.ai/api/v1/auth/keys' &&
+        url !== 'https://openrouter.ai/api/v1/chat/completions'
+      ) {
+        return original(url, init)
+      }
+      const response = await window.photoApiFixture(url, { headers: init.headers, body: init.body })
+      return Response.json(response)
+    }
   })
   await openPhoto(page, 'openrouter')
   await page.getByRole('button', { name: 'Connect provider' }).click()
