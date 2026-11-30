@@ -22,7 +22,7 @@ export function createGoogleIdentity({clientId=GOOGLE_CLIENT_ID,getGoogle=()=>gl
   let credential=null,generation=0
   const configured=()=>/.+\.apps\.googleusercontent\.com$/.test(clientId)
   const clear=()=>{generation++;credential=null;session.clearAuthorization()}
-  function authorize(drive=false,expectedSub=null){
+  function authorize(drive=false,expectedSub=null,{reconnect=false}={}){
     if(!configured())return Promise.reject(Error('syncNotConfigured'))
     const google=getGoogle()
     if(!google?.accounts?.oauth2)return Promise.reject(Error('syncGoogleUnavailable'))
@@ -48,7 +48,8 @@ export function createGoogleIdentity({clientId=GOOGLE_CLIENT_ID,getGoogle=()=>gl
         },
         error_callback:()=>reject(Error('syncPopupClosed')),
       })
-      client.requestAccessToken({prompt:drive?'consent':'select_account'})
+      const prompt=drive?(reconnect?'':'consent'):'select_account'
+      client.requestAccessToken(expectedSub?{prompt,login_hint:expectedSub}:{prompt})
     })
   }
   async function restore(expectedSub,signal) {

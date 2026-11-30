@@ -191,6 +191,44 @@ test('refresh restores the account and valid Drive session without another sign-
  await expect(page.getByText('user_b@example.test',{exact:true})).toBeVisible()
  await page.goto('/#/nutrition');await expect(page.getByText('Refresh keeps my meal',{exact:true})).toHaveCount(0)
 })
+test('reopening the app keeps the local Google account and requests Drive access separately', async ({page,context})=>{
+ const cloud=cloudStorage();await mockGoogle(page,cloud);await login(page)
+ await addMeal(page,'Kept when the app closes');await syncNow(page)
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('form-remembered-account-v1')))).toEqual({sub:'user_a',name:'User A'})
+ await page.close()
+
+ let requests=0
+ cloud.beforeDrive=()=>{requests++}
+ const reopened=await context.newPage();await mockGoogle(reopened,cloud)
+ await reopened.goto('/#/settings')
+ await expect(reopened.getByTestId('sync-status')).toHaveText('Google authorization required')
+ await expect(reopened.getByRole('button',{name:'Sign out',exact:true})).toBeVisible()
+ expect(await reopened.evaluate(()=>sessionStorage.getItem('form-google-authorization-v1'))).toBeNull()
+ expect(await reopened.evaluate(()=>window.mockAuthRequests||0)).toBe(0)
+ expect(requests).toBe(0)
+ await reopened.goto('/#/nutrition')
+ await expect(reopened.getByText('Kept when the app closes',{exact:true})).toBeVisible()
+
+ await reopened.goto('/#/settings')
+ await reopened.evaluate(()=>{window.mockAccount='user_b'})
+ await reopened.getByRole('button',{name:'Reconnect Google Drive',exact:true}).click()
+ await expect(reopened.getByRole('alert')).toContainText(/different Google account/i)
+ expect(requests).toBe(0)
+ await reopened.evaluate(()=>{window.mockAccount='user_a'})
+ await reopened.getByRole('button',{name:'Reconnect Google Drive',exact:true}).click()
+ await expect(reopened.getByTestId('sync-status')).toHaveText('Synced to your Drive')
+ const signOut=reopened.getByRole('button',{name:'Sign out',exact:true})
+ await signOut.click()
+ await expect(reopened.getByRole('button',{name:'Sign in with Google',exact:true})).toBeVisible()
+ await reopened.close()
+
+ const signedOut=await context.newPage();await mockGoogle(signedOut,cloud)
+ await signedOut.goto('/#/settings')
+ await expect(signedOut.getByRole('button',{name:'Sign in with Google',exact:true})).toBeVisible()
+ await signedOut.goto('/#/nutrition')
+ await expect(signedOut.getByText('Kept when the app closes',{exact:true})).toHaveCount(0)
+})
+
 test('expired authorization preserves the account and local data after refresh', async ({page})=>{
  const cloud=cloudStorage();await mockGoogle(page,cloud);await page.goto('/');await login(page)
  await addMeal(page,'Expiry keeps my meal');await syncNow(page)

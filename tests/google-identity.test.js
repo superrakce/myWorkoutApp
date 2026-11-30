@@ -1,11 +1,11 @@
 import {describe,it,expect,vi} from 'vitest'
 import {createGoogleIdentity,DRIVE_SCOPE} from '../src/services/googleIdentity.js'
 function setup(person={sub:'google_user_a',name:'User A',email:'a@example.test'}){
- let options
- const google={accounts:{oauth2:{initTokenClient:o=>{options=o;return {requestAccessToken:()=>{}}},revoke:(token,cb)=>cb({})}}}
+ let options,request
+ const google={accounts:{oauth2:{initTokenClient:o=>{options=o;return {requestAccessToken:value=>{request=value}}},revoke:(token,cb)=>cb({})}}}
  const fetcher=vi.fn(async()=>({ok:true,json:async()=>person}))
  const auth=createGoogleIdentity({clientId:'test.apps.googleusercontent.com',getGoogle:()=>google,fetcher,now:()=>1000})
- return {auth,fetcher,respond:r=>options.callback(r),close:()=>options.error_callback()}
+ return {auth,fetcher,request:()=>request,respond:r=>options.callback(r),close:()=>options.error_callback()}
 }
 const token={access_token:'test-token-only',expires_in:3600,scope:'openid email profile '+DRIVE_SCOPE}
 describe('Google identity boundary',()=>{
@@ -19,6 +19,11 @@ describe('Google identity boundary',()=>{
  it('rejects a token for another account',async()=>{
   const s=setup(),p=s.auth.authorize(true,'google_user_b'),check=expect(p).rejects.toThrow('syncAccountMismatch')
   await s.respond(token);await check;expect(()=>s.auth.access('google_user_a')).toThrow('syncNeedsAuth')
+ })
+ it('uses the remembered account as a reconnect hint without forcing consent again',async()=>{
+  const s=setup(),p=s.auth.authorize(true,'google_user_a',{reconnect:true})
+  expect(s.request()).toEqual({prompt:'',login_hint:'google_user_a'})
+  await s.respond(token);await p
  })
  it('requires Drive permission separately from sign-in',async()=>{
   const s=setup(),p=s.auth.authorize(false);await s.respond({...token,scope:'openid email profile'});await p

@@ -80,15 +80,17 @@ export const useAppStore=defineStore('app',()=>{
     ready.value=false;epoch.value++;scope.value=nextScope;identity.value=person
     data.value=next;sync.value=stored?.sync||emptySync()
     if(data.value.active&&!['completed','aborted'].includes(data.value.active.status))data.value.active.status='paused'
-    accountSession.rememberAccount(person)
     baseline=clone(data.value);ready.value=true
   }
   function updateIdentity(person){
     if(!identity.value || identity.value.sub!==person.sub)return
     identity.value={sub:person.sub,name:person.name||'',email:person.email||''}
+    accountSession.refreshAccount(identity.value)
+  }
+  async function openAccount(person){
+    await switchWorkspace('google:'+person.sub,{sub:person.sub,name:person.name||'',email:person.email||''})
     accountSession.rememberAccount(identity.value)
   }
-  async function openAccount(person){await switchWorkspace('google:'+person.sub,{sub:person.sub,name:person.name||'',email:person.email||''})}
   async function signOut(){accountSession.rememberAccount(null);await switchWorkspace('guest')}
   function savePlan(p){
     const value=clone(p);value.items=value.items.map(i=>({...i,exercise:clone(i.exercise||findExercise(i.exerciseId))}));value.updatedAt=new Date().toISOString();value.id||=uid()

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, it, expect, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { createAccountSession, ACCOUNT_KEY, AUTH_KEY } from '../src/services/accountSession.js'
+import { createAccountSession, ACCOUNT_KEY, AUTH_KEY, REMEMBERED_ACCOUNT_KEY } from '../src/services/accountSession.js'
 import { createGoogleIdentity, DRIVE_SCOPE } from '../src/services/googleIdentity.js'
 import { useAppStore } from '../src/stores/app.js'
 function memory() {
@@ -73,6 +73,34 @@ describe('tab session restoration', () => {
     expect(() => blocked.rememberAccount(person)).not.toThrow()
     storage.setItem(ACCOUNT_KEY, '{bad json')
     expect(session.readAccount()).toBeNull()
+  })
+  it('retains only the necessary account selection across new app windows', () => {
+    const durable = memory()
+    const legacyTab = memory()
+    legacyTab.setItem(ACCOUNT_KEY, JSON.stringify(person))
+    const session = createAccountSession(() => legacyTab, () => durable)
+    expect(session.readAccount()).toEqual(person)
+    saved(session)
+
+    const remembered = { sub: person.sub, name: person.name }
+    expect(JSON.parse(durable.getItem(REMEMBERED_ACCOUNT_KEY))).toEqual(remembered)
+    expect(durable.getItem(AUTH_KEY)).toBeNull()
+
+    const reopened = createAccountSession(() => reopenedTab, () => durable)
+    const reopenedTab = memory()
+    expect(reopened.readAccount()).toEqual({ ...remembered, email: '' })
+    expect(reopened.readAuthorization(1000)).toBeNull()
+
+    const secondPerson = { sub: 'refresh_account_b', name: 'Refresh B', email: 'b@example.test' }
+    reopened.rememberAccount(secondPerson)
+    session.refreshAccount({ ...person, name: 'Updated A' })
+    expect(session.readAccount()?.sub).toBe(person.sub)
+    expect(createAccountSession(() => memory(), () => durable).readAccount()?.sub).toBe(secondPerson.sub)
+
+    reopened.rememberAccount(null)
+    expect(JSON.parse(durable.getItem(REMEMBERED_ACCOUNT_KEY))).toBeNull()
+    expect(session.readAccount()).toBeNull()
+    expect(legacyTab.getItem(AUTH_KEY)).toBeNull()
   })
   it('restores the same scoped workspace and forgets it after explicit sign-out', async () => {
     const storage = memory(); vi.stubGlobal('sessionStorage', storage)
