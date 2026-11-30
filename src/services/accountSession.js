@@ -1,3 +1,5 @@
+import { readDeviceAccount, writeDeviceAccount } from '../repositories/database.js'
+
 export const ACCOUNT_KEY = 'form-account-session-v1'
 export const AUTH_KEY = 'form-google-authorization-v1'
 export const REMEMBERED_ACCOUNT_KEY = 'form-remembered-account-v1'
@@ -18,6 +20,7 @@ function account(value) {
 export function createAccountSession(
   getSessionStorage = () => globalThis.sessionStorage,
   getRememberedStorage = () => globalThis.localStorage,
+  deviceAccount,
 ) {
   function remove(getStorage, key) {
     try {
@@ -46,8 +49,9 @@ export function createAccountSession(
     // Durable selection stores only the account ID and display name.
     write(getRememberedStorage, REMEMBERED_ACCOUNT_KEY, { sub, name })
   }
-  function readAccount() {
-    const remembered = read(getRememberedStorage, REMEMBERED_ACCOUNT_KEY)
+  function readAccount(fallback) {
+    const local = read(getRememberedStorage, REMEMBERED_ACCOUNT_KEY)
+    const remembered = local === undefined ? fallback : local
     if (remembered === null) {
       // Explicit sign-out also prevents an older tab from restoring its account on reload.
       remove(getSessionStorage, ACCOUNT_KEY)
@@ -64,6 +68,17 @@ export function createAccountSession(
     if (person) refreshAccount(person)
     return person
   }
+  function writeDeviceSelection(selection) {
+    return deviceAccount?.write(selection).catch(() => {})
+  }
+  async function restoreAccount() {
+    const fallback = await deviceAccount?.read().catch(() => undefined)
+    const person = readAccount(fallback)
+    const local = read(getRememberedStorage, REMEMBERED_ACCOUNT_KEY)
+    if (local === null && fallback !== null) await writeDeviceSelection(null)
+    else if (fallback === undefined && person) await writeDeviceSelection(person)
+    return person
+  }
   function rememberAccount(person) {
     const selection =
       person && account({ sub: person.sub, name: person.name || '', email: person.email || '' })
@@ -75,6 +90,7 @@ export function createAccountSession(
       remove(getSessionStorage, AUTH_KEY)
       write(getRememberedStorage, REMEMBERED_ACCOUNT_KEY, null)
     }
+    return writeDeviceSelection(selection || null)
   }
   function readAuthorization(now) {
     const value = read(getSessionStorage, AUTH_KEY)
@@ -97,6 +113,7 @@ export function createAccountSession(
   }
   return {
     readAccount,
+    restoreAccount,
     rememberAccount,
     refreshAccount,
     readAuthorization,
@@ -105,4 +122,7 @@ export function createAccountSession(
   }
 }
 
-export const accountSession = createAccountSession()
+export const accountSession = createAccountSession(undefined, undefined, {
+  read: readDeviceAccount,
+  write: writeDeviceAccount,
+})

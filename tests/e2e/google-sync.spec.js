@@ -191,10 +191,15 @@ test('refresh restores the account and valid Drive session without another sign-
  await expect(page.getByText('user_b@example.test',{exact:true})).toBeVisible()
  await page.goto('/#/nutrition');await expect(page.getByText('Refresh keeps my meal',{exact:true})).toHaveCount(0)
 })
-test('reopening the app keeps the local Google account and requests Drive access separately', async ({page,context})=>{
+test('reopening Chrome recovers the local Google account even without its localStorage selection', async ({page,context})=>{
  const cloud=cloudStorage();await mockGoogle(page,cloud);await login(page)
  await addMeal(page,'Kept when the app closes');await syncNow(page)
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('form-remembered-account-v1')))).toEqual({sub:'user_a',name:'User A'})
+ expect(await page.evaluate(async()=>{
+  const {readDeviceAccount}=await import('/src/repositories/database.js')
+  return readDeviceAccount()
+ })).toEqual({sub:'user_a',name:'User A'})
+ await page.evaluate(()=>localStorage.removeItem('form-remembered-account-v1'))
  await page.close()
 
  let requests=0
@@ -220,6 +225,7 @@ test('reopening the app keeps the local Google account and requests Drive access
  const signOut=reopened.getByRole('button',{name:'Sign out',exact:true})
  await signOut.click()
  await expect(reopened.getByRole('button',{name:'Sign in with Google',exact:true})).toBeVisible()
+ await reopened.evaluate(()=>localStorage.removeItem('form-remembered-account-v1'))
  await reopened.close()
 
  const signedOut=await context.newPage();await mockGoogle(signedOut,cloud)

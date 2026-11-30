@@ -42,7 +42,7 @@ export const useAppStore=defineStore('app',()=>{
   function workspace(){return {data:clone(data.value),sync:clone(sync.value)}}
   async function init(){
     try{
-      const remembered=accountSession.readAccount()
+      const remembered=await accountSession.restoreAccount()
       const initialScope=remembered?'google:'+remembered.sub:'guest'
       const stored=await readWorkspace(initialScope)
       if(stored){data.value=checked(stored.data);sync.value=stored.sync||emptySync();revisions[initialScope]=stored.revision||0}
@@ -89,9 +89,9 @@ export const useAppStore=defineStore('app',()=>{
   }
   async function openAccount(person){
     await switchWorkspace('google:'+person.sub,{sub:person.sub,name:person.name||'',email:person.email||''})
-    accountSession.rememberAccount(identity.value)
+    await accountSession.rememberAccount(identity.value)
   }
-  async function signOut(){accountSession.rememberAccount(null);await switchWorkspace('guest')}
+  async function signOut(){await accountSession.rememberAccount(null);await switchWorkspace('guest')}
   function savePlan(p){
     const value=clone(p);value.items=value.items.map(i=>({...i,exercise:clone(i.exercise||findExercise(i.exerciseId))}));value.updatedAt=new Date().toISOString();value.id||=uid()
     const i=data.value.plans.findIndex(x=>x.id===value.id)
