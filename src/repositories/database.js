@@ -7,6 +7,27 @@ export function openDatabase() {
     r.onerror=()=>reject(r.error)
   })
 }
+const deviceAccountKey = 'device:remembered-account'
+
+async function deviceAccountRequest(mode, request) {
+  const db = await openDatabase()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('state', mode)
+    const result = request(tx.objectStore('state'))
+    tx.oncomplete = () => { db.close(); resolve(result.result) }
+    tx.onabort = () => { db.close(); reject(tx.error || Error('storageError')) }
+  })
+}
+
+export function readDeviceAccount() {
+  return deviceAccountRequest('readonly', (store) => store.get(deviceAccountKey))
+}
+
+export function writeDeviceAccount(selection) {
+  const value = selection && { sub: selection.sub, name: selection.name }
+  return deviceAccountRequest('readwrite', (store) => store.put(value, deviceAccountKey))
+}
+
 export async function readWorkspace(scope='guest') {
   const db=await openDatabase()
   return new Promise((resolve,reject)=>{
