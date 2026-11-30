@@ -12,6 +12,6 @@
 
 ## 驗證
 
-`tests/e2e/meal-photo.spec.js` 使用合成圖片與模擬授權回應，驗證兩家模型的圖片輸入、OpenRouter 的 PKCE 與未驗證回跳、套用估算後修改並存檔。裝置相機、真實帳號授權、供應商推論以及安裝版 Samsung／iPhone 的回跳仍需實機測試。
+`tests/e2e/meal-photo.spec.js` 使用合成圖片與模擬授權回應，驗證兩家模型的圖片輸入、OpenRouter 的 PKCE 與未驗證回跳、套用估算後修改並存檔。GitHub Actions 在正式 Pages 子路徑的建置中以 Chromium 與 WebKit 執行此流程。裝置相機、真實帳號授權、供應商推論以及安裝版 Samsung／iPhone 的回跳仍需實機測試。
 
 [Puter 登入文件](https://docs.puter.com/Auth/signIn/) · [OpenRouter PKCE 文件](https://openrouter.ai/docs/guides/overview/auth/oauth)

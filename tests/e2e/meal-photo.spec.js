@@ -10,7 +10,7 @@ const photo = {
   name: 'synthetic.png',
   mimeType: 'image/png',
   buffer: Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a56QAAAAASUVORK5CYII=',
+    'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFElEQVR4nGOs8FZngAEmBiSAmwMALwkA8kmeMW0AAAAASUVORK5CYII=',
     'base64',
   ),
 }
