@@ -21,4 +21,4 @@
 
 ## 待人工驗收
 
-真實 Google OAuth、跨裝置 Drive 同步、Firefox、iPhone Safari 與 Samsung Android Chrome 的實機安裝、各裝置的音訊和螢幕喚醒，以及長時間計時與大量資料效能仍待人工驗收。正式餐點拍照辨識取決於 OpenAI 授權及真實服務驗證。
+真實 Google OAuth、跨裝置 Drive 同步、Firefox、iPhone Safari 與 Samsung Android Chrome 的實機安裝、各裝置的音訊和螢幕喚醒，以及長時間計時與大量資料效能仍待人工驗收。Puter 與 OpenRouter 已以模擬供應商回應驗證選圖、授權、辨識及確認存檔流程，兩家真實帳號和手機 PWA 授權回跳仍待實機驗收。

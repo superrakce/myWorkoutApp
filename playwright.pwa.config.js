@@ -4,7 +4,8 @@ const origin = 'http://127.0.0.1:4173'
 const base = '/myWorkoutApp/'
 
 export default defineConfig({
-  testDir: 'tests/pwa',
+  testDir: 'tests',
+  testMatch: ['**/pwa/*.spec.js', '**/e2e/meal-photo.spec.js'],
   outputDir: 'test-results/pwa',
   use: {
     baseURL: new URL(base, origin).href,

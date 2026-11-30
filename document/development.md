@@ -33,7 +33,7 @@ Playwright 流程測試在本機預設使用 Microsoft Edge，可透過 `PLAYWRI
 | 身體數據 | 單一量測日期與時間，依量測當日年齡與公式性別參數計算。BMI、除脂體重與估計靜息代謝可即時預覽，保存後用於歷史及趨勢。 |
 | 資料管理 | 訪客與各 Google 帳號分開保存。支援 Google Drive 個別紀錄同步、衝突處理、JSON 備份與還原、CSV 匯出及清除本機資料。 |
 
-詳細介面見 [UI 規格](ui.txt)。正式站的飲食以查詢及手動輸入為主。拍照估算仍在開發，使用者 ChatGPT 方案額度的授權申請已收件並待核准。追蹤狀態見 [待辦 #3](https://github.com/superrakce/myWorkoutApp/issues/3)。
+詳細介面見 [UI 規格](ui.txt)。飲食保留查詢及手動輸入，另可從前端連接 Puter.js 或 OpenRouter 估算照片的食物份量和熱量。使用者確認後才儲存。[拍照辨識操作及前端授權](meal-photo-setup.md)
 
 ## 資料與程式分工
 

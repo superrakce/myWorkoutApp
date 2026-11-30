@@ -7,11 +7,12 @@ import { useAppStore } from '../stores/app.js'
 import { localDate, uid, clone, dailyStats } from '../services/domain.js'
 import NutritionEntryForm from '../components/NutritionEntryForm.vue'
 import EnergyStats from '../components/EnergyStats.vue'
+import { openRouterReturnDate } from '../services/mealPhotoAi.js'
 const store = useAppStore(),
   { t, n } = useI18n(),
   route = useRoute(),
   router = useRouter(),
-  date = ref(localDate(new Date(), store.data.settings.timeZone)),
+  date = ref(openRouterReturnDate(store.scope) || localDate(new Date(), store.data.settings.timeZone)),
   form = ref(route.query.new === '1'),
   editing = ref(null)
 const meals = computed(() => store.data.meals.filter((m) => m.date === date.value)),
