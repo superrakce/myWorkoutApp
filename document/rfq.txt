@@ -346,7 +346,8 @@ REQ-18：Samsung Android Chrome 與 iPhone Safari 可將網站安裝至主畫面
 • 匿名及各登入者的本機資料分開保存；切換帳號立即停止前一帳號同步、清空記憶體憑證並切到正確資料區，避免畫面或匯出資料混入前一帳號。
 • 進行中訓練須先暫停並保存檢查點，才能完成登出／帳號切換；本機未同步筆數需明示，不因切換而丟失。
 • 第一次登入時，若發現匿名本機資料，預覽筆數後由使用者明確選擇是否匯入；不自動把共用裝置的匿名資料歸給登入者。原始資料在確認成功前保留。
-• 為支援同一分頁 F5／重新整理，短效 access token、到期時間及帳號選擇僅暫存於該分頁 sessionStorage 與記憶體。不得寫入業務資料、IndexedDB、localStorage、JSON 備份、Drive 業務紀錄或 Git 儲存庫；不保存 ID token、refresh token 或 OAuth client secret。
+• 為支援同一分頁重新整理，短效 access token 和到期時間僅暫存於該分頁 sessionStorage 與記憶體。不得寫入業務資料、IndexedDB、localStorage、JSON 備份、Drive 業務紀錄或 Git 儲存庫；不保存 ID token、refresh token 或 OAuth client secret。
+• 為支援關閉 PWA 後重開，上次使用的 Google 帳號選擇僅以帳號 ID 與顯示名稱保存於裝置 localStorage，開啟對應的本機工作區。電子郵件與授權資訊只在工作階段使用。同步需要有效授權，主動登出清除已記住的帳號與工作階段授權。
 • 前端不放 client secret、不使用 service account 代替每個人的授權。OAuth client ID 可作為公開前端設定，不視為機密金鑰。
 • 採 Google 官方支援的瀏覽器授權流程；access token 到期後透過使用者操作重新取得，不承諾永久登入或無人操作的背景同步。[S16]
 

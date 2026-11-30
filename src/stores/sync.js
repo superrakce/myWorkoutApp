@@ -45,7 +45,8 @@ export const useSyncStore=defineStore('sync',()=>{
     if(!app.identity||authBusy.value)return
     authBusy.value=true;cancel();error.value=''
     try{
-      await googleIdentity.authorize(true,app.identity.sub)
+      const person=await googleIdentity.authorize(true,app.identity.sub,{reconnect:app.sync.enabled})
+      app.updateIdentity(person)
       needsSessionRestore=false
       app.sync.enabled=true;await app.persist()
       status.value=app.sync.reviewRequired?'syncRestoreReview':'syncPending'
