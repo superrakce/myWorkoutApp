@@ -36,8 +36,8 @@ function switchToManual() {
   clear()
   emit('manual')
 }
-function format(value) {
-  return value == null ? '—' : n(value, { maximumFractionDigits: 1 })
+function format(value, unit = '') {
+  return value == null ? '—' : n(value, { maximumFractionDigits: 1 }) + unit
 }
 
 async function selectPhoto(event) {
@@ -113,10 +113,10 @@ onBeforeUnmount(() => {
         <li v-for="(item, i) in items" :key="i" class="photo-item">
           <label class="photo-include">
             <input v-model="item.included" type="checkbox" />
-            {{ item.name }}
+            <span :title="item.name">{{ item.name }}</span>
           </label>
-          <label>
-            {{ t('grams') }}
+          <label class="photo-weight">
+            <span>{{ t('grams') }}</span>
             <input
               v-model.number="item.weight"
               type="number"
@@ -127,11 +127,11 @@ onBeforeUnmount(() => {
               :disabled="!item.included"
             />
           </label>
-          <div v-if="rows[i]" class="small photo-values">
+          <div v-if="rows[i]" class="small photo-values photo-item-values">
             <strong>{{ format(rows[i].kcal) }} kcal</strong>
-            <span>{{ t('protein') }} {{ format(rows[i].protein) }}</span>
-            <span>{{ t('carbs') }} {{ format(rows[i].carbs) }}</span>
-            <span>{{ t('fat') }} {{ format(rows[i].fat) }}</span>
+            <span>{{ t('mealPhotoProtein') }} {{ format(rows[i].protein, ' g') }}</span>
+            <span>{{ t('mealPhotoCarbs') }} {{ format(rows[i].carbs, ' g') }}</span>
+            <span>{{ t('mealPhotoFat') }} {{ format(rows[i].fat, ' g') }}</span>
           </div>
         </li>
       </ul>
@@ -185,6 +185,7 @@ onBeforeUnmount(() => {
 }
 .photo-result {
   display: grid;
+  min-width: 0;
   gap: 0.6rem;
 }
 .photo-items {
@@ -194,22 +195,52 @@ onBeforeUnmount(() => {
   gap: 0.45rem;
 }
 .photo-item {
-  padding: 0.6rem;
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+  padding: 0.5rem 0.65rem;
   border: 1px solid var(--color-divider);
   border-radius: 8px;
 }
-.meal-photo .photo-include {
-  display: flex;
+.photo-item label {
+  flex-direction: row;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: flex-start;
+  margin-bottom: 0;
+}
+.photo-include {
+  min-width: 0;
+  min-height: 24px;
+  color: var(--color-text);
+  cursor: pointer;
 }
 .photo-include input {
-  width: auto;
+  margin: 0;
+}
+.photo-include span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.photo-weight input {
+  width: 6.5rem;
+  min-height: 40px;
+  padding: 4px 8px;
+}
+.photo-weight span {
+  white-space: nowrap;
 }
 .photo-values {
   display: flex;
   flex-wrap: wrap;
   gap: 0.2rem 0.65rem;
+}
+.photo-item-values {
+  flex-wrap: nowrap;
+  gap: 0.15rem 0.375rem;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .photo-manual {
   justify-self: start;
