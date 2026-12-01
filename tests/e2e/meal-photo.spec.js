@@ -24,19 +24,25 @@ test.beforeEach(async ({ page }) => {
 test('Puter is set up once and photo selection auto-analyzes editable, selectable foods', async ({
   page,
 }) => {
-  await page.route('https://js.puter.com/v2/', (route) =>
-    route.fulfill({
-      contentType: 'application/javascript',
-      body:
-        'window.puter={auth:{' +
-        'isSignedIn:()=>localStorage.getItem("mock-puter-signed-in")==="yes",' +
-        'signIn:()=>{if(!navigator.userActivation.isActive)throw Error();localStorage.setItem("mock-puter-signed-in","yes")},' +
-        'signOut:()=>localStorage.removeItem("mock-puter-signed-in")},' +
-        'ai:{chat:(messages,options)=>{window.photoRequest={messages,options};return {message:{content:' +
-        JSON.stringify(JSON.stringify(estimate)) +
-        '}}}}}',
-    }),
-  )
+  // Install the test double on every document, including a reload controlled by the service worker.
+  await page.addInitScript((reply) => {
+    window.puter = {
+      auth: {
+        isSignedIn: () => localStorage.getItem('mock-puter-signed-in') === 'yes',
+        signIn: () => {
+          if (!navigator.userActivation.isActive) throw Error()
+          localStorage.setItem('mock-puter-signed-in', 'yes')
+        },
+        signOut: () => localStorage.removeItem('mock-puter-signed-in'),
+      },
+      ai: {
+        chat: (messages, options) => {
+          window.photoRequest = { messages, options }
+          return { message: { content: JSON.stringify(reply) } }
+        },
+      },
+    }
+  }, estimate)
 
   await page.goto('./#/nutrition?new=1')
   await expect(page.getByLabel('Take a photo', { exact: true })).toBeDisabled()
