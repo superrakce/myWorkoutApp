@@ -37,6 +37,16 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep each catalog under Workbox's per-file precache limit.
+        manualChunks(id) {
+          return id.match(/\/src\/data\/(gym-guide|exercise-dataset|china-food-composition)\.json$/)?.[1]
+        },
+      },
+    },
+  },
   base: process.env.VITE_BASE_PATH || '/',
   test: { include: ['tests/**/*.test.js'] },
 })

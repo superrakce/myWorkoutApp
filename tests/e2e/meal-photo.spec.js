@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
 const estimate = {
@@ -124,14 +125,44 @@ test('Puter is set up once and photo selection auto-analyzes editable, selectabl
 
 test('choosing a catalog food shows nutrition for the actual weight', async ({ page }) => {
   await page.goto('./#/nutrition?new=1')
-  await page.getByRole('combobox', { name: 'Food', exact: true }).selectOption('rice')
+  const search = page.getByRole('textbox', { name: 'Search foods', exact: true })
+  await search.fill('012401x')
+  await page.getByRole('combobox', { name: 'Food', exact: true }).selectOption('cfct6-012401x')
+  await search.fill('banana')
+  await expect(page.getByRole('combobox', { name: 'Food', exact: true })).toHaveValue('cfct6-012401x')
   const macros = page.getByTestId('catalog-nutrients')
-  await expect(macros).toContainText('Protein (g) · 2.7')
-  await expect(macros).toContainText('Carbs (g) · 28')
+  await expect(macros).toContainText('Protein (g) · 2.6')
+  await expect(macros).toContainText('Carbs (g) · 25.9')
   await expect(macros).toContainText('Fat (g) · 0.3')
   await page.getByLabel('Grams', { exact: true }).fill('200')
-  await expect(macros).toContainText('Protein (g) · 5.4')
-  await expect(macros).toContainText('Carbs (g) · 56')
+  await expect(macros).toContainText('Protein (g) · 5.2')
+  await expect(macros).toContainText('Carbs (g) · 51.8')
   await expect(macros).toContainText('Fat (g) · 0.6')
-  await expect(page.locator('.entry-total')).toContainText('260 kcal')
+  await expect(page.locator('.entry-total')).toContainText('232 kcal')
+})
+
+test('finds food in Traditional Chinese and saves the source nutrition snapshot', async ({ page }) => {
+  await page.goto('./#/nutrition')
+  await page.getByRole('button', { name: '繁中', exact: true }).click()
+  await page.getByRole('button', { name: '記錄一餐', exact: true }).click()
+  await page.getByRole('textbox', { name: '搜尋食物' }).fill('米飯 蒸')
+  await page.getByRole('combobox', { name: '食物', exact: true }).selectOption('cfct6-012401x')
+  await expect(page.getByRole('option', { name: /米飯（蒸，代表值）/ })).toHaveCount(1)
+  await expect(page.getByText('請輸入可食部重量。')).toBeVisible()
+  await page.getByLabel('克數', { exact: true }).fill('150')
+  await page.getByRole('button', { name: '儲存', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.meal-row').filter({ hasText: '米飯（蒸，代表值）' })).toContainText('174 kcal')
+
+  await page.goto('./#/settings')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: '匯出完整備份', exact: true }).click()
+  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  expect(backup.data.meals).toMatchObject([{
+    foodId: 'cfct6-012401x',
+    source: 'china-food-composition-v6',
+    kcal: 174,
+    snapshot: { code: '012401x', kcal: 116, protein: 2.6, carbs: 25.9, fat: 0.3 },
+  }])
 })

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { foods } from '../data/catalog.js'
+import { findFood, foodSourceId, searchFoods } from '../data/foods.js'
 import { uid, intake } from '../services/domain.js'
 import MealPhotoEstimate from './MealPhotoEstimate.vue'
 const props = defineProps({
@@ -23,20 +23,22 @@ const props = defineProps({
   meal = ref(props.entry?.meal || 'breakfast'),
   photoMode = ref(false),
   photoDraft = ref(null)
-const visible = computed(() =>
-    foods.filter((f) =>
-      Object.values(f.name).some((x) => x.toLowerCase().includes(search.value.toLowerCase())),
-    ),
+const resultLimit = 50
+const results = computed(() => searchFoods(search.value))
+const food = computed(() => findFood(selected.value))
+const visible = computed(() => {
+  const shown = results.value.slice(0, resultLimit)
+  if (food.value && !shown.includes(food.value)) return [food.value, ...shown]
+  return shown
+})
+const total = computed(() =>
+  intake(
+    Number(food.value?.kcal ?? kcal.value),
+    Number(amount.value),
+    mode.value,
+    Number(serving.value),
   ),
-  food = computed(() => foods.find((f) => f.id === selected.value)),
-  total = computed(() =>
-    intake(
-      Number(food.value?.kcal ?? kcal.value),
-      Number(amount.value),
-      mode.value,
-      Number(serving.value),
-    ),
-  )
+)
 const scale = computed(() =>
   mode.value === 'total'
     ? 1
@@ -44,6 +46,9 @@ const scale = computed(() =>
       ? amount.value / 100
       : (amount.value * serving.value) / 100,
 )
+function foodName(entry) {
+  return entry.name[locale.value] ?? entry.name['zh-TW']
+}
 function catalogNutrient(key) {
   const value = food.value[key]
   return value == null ? '—' : n(value * scale.value, { maximumFractionDigits: 1 })
@@ -74,9 +79,9 @@ function save() {
     id: props.entry?.id || uid(),
     date: props.date,
     meal: meal.value,
-    name: f ? f.name[locale.value] : name.value,
+    name: f ? foodName(f) : name.value,
     foodId: f?.id || null,
-    snapshot: f || { kcal: kcal.value, mode: mode.value },
+    snapshot: f ? { ...f, source: foodSourceId } : { kcal: kcal.value, mode: mode.value },
     amount: amount.value,
     mode: mode.value,
     kcal: total.value,
@@ -86,7 +91,7 @@ function save() {
         return [k, value === '' || value == null ? null : Number(value) * scale.value]
       }),
     ),
-    source: f ? 'illustrative-v1' : 'user',
+    source: f ? foodSourceId : 'user',
   })
 }
 </script>
@@ -109,16 +114,20 @@ function save() {
       </select></label
     >
     <template v-if="!photoMode">
-      <label>{{ t('foodSearch') }}<input v-model="search" :placeholder="t('foodSearch')" /></label
-      ><label
+      <label>{{ t('foodSearch') }}<input v-model="search" :placeholder="t('foodSearch')" /></label>
+      <p v-if="results.length > resultLimit" class="small muted">{{ t('foodSearchLimit', { count: resultLimit }) }}</p>
+      <p v-else-if="!results.length" class="small muted">{{ t('foodSearchEmpty') }}</p>
+      <label
         >{{ t('food')
         }}<select v-model="selected" @change="mode = 'grams'">
           <option value="custom">{{ t('customFood') }}</option>
           <option v-for="f in visible" :key="f.id" :value="f.id">
-            {{ f.name[locale] }} · {{ f.kcal }} kcal / 100 g
+            {{ foodName(f) }} · {{ f.kcal }} kcal / 100 g · {{ f.code }}
           </option>
         </select></label
-      ><template v-if="!food"
+      >
+      <p v-if="food" class="small muted">{{ t('foodEdibleWeight') }}</p>
+      <template v-else
         ><label>{{ t('name') }}<input v-model.trim="name" required maxlength="120" /></label
         ><label
           >{{ t('calories')

@@ -261,7 +261,7 @@ REQ-18：Samsung Android Chrome 與 iPhone Safari 可將網站安裝至主畫面
 身為使用者，我要透過食物查詢或自行輸入，快速記錄實際吃下的份量與熱量。
 功能及驗收：
 • 提供早餐、午餐、晚餐及點心，可自訂名稱；支援補登過去日期。
-• 優先採用台灣食藥署食品營養成分資料集，轉成產品使用的版本化資料。[S3]
+• 食物查詢採用 Sanotsu 整理的《中國食物成分表標準版》第 6 版，使用具英語名稱的人工校訂資料版本。中文轉為繁體。熱量與三大營養素以每 100 g 可食部為基準，保留來源食物編碼。
 • 查詢名稱、別名及分類，顯示每 100 g 熱量與資料來源。
 • 輸入克數，依每 100 g 熱量換算；份數需先定義每份克數。
 • 毫升換克數需有該食物密度或明確換算依據，不預設所有食物 1 ml＝1 g。
@@ -414,6 +414,7 @@ REQ-18：Samsung Android Chrome 與 iPhone Safari 可將網站安裝至主畫面
 • 建議目錄：views/、components/、composables/、stores/、services/、repositories/、i18n/locales/、data/、assets/。
 • 翻譯資源集中於 en 與 zh-TW，依 common、exercise、plan、player、history、nutrition、stats、settings 分組。
 • 靜態食品與動作資料於建置／資料準備階段轉換，不依賴每次開頁即時爬取外部網站。
+• 動作庫內建 Exercises Dataset 與 Gym Exercise Guide 的授權文字資料，保留既有動作與識別碼，依動作名稱及相容器材去除重複。介面與說明使用英文及繁體中文。
 • 第一版不預設串接 GymVisual 或 MuscleWiki API；視覺／互動參考與資料授權整合分開。
 • 若日後採用需要密鑰的外部 API，經後端代理；不可把永久金鑰放進前端 bundle。
 

@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { parts, equipment } from '../data/catalog.js'
+import { parts, equipment, difficulties } from '../data/catalog.js'
 import { clone, uid } from '../services/domain.js'
 import { validateExercise } from '../services/exerciseLibrary.js'
 const props = defineProps({ exercise: { type: Object, required: true }, busy: Boolean, error: String })
@@ -37,7 +37,7 @@ function save() {
         <label>{{ t('exerciseNameEn') }}<input v-model.trim="draft.name.en" required maxlength="120" /></label>
         <label>{{ t('exerciseNameZh') }}<input v-model.trim="draft.name['zh-TW']" required maxlength="120" /></label>
         <label>{{ t('type') }}<select v-model="draft.type"><option v-for="key in ['strength','cardio','mobility','recovery']" :key="key" :value="key">{{ t(key) }}</option></select></label>
-        <label>{{ t('difficulty') }}<select v-model="draft.difficulty"><option v-for="key in ['beginner','intermediate','advanced']" :key="key" :value="key">{{ t(key) }}</option></select></label>
+        <label>{{ t('difficulty') }}<select v-model="draft.difficulty"><option v-for="key in difficulties" :key="key" :value="key">{{ t(key) }}</option></select></label>
         <label>{{ t('mode') }}<select v-model="draft.mode"><option value="reps">{{ t('reps') }}</option><option value="time">{{ t('seconds') }}</option></select></label>
         <label>{{ t('exerciseAliases') }}<input v-model="aliases" maxlength="2000" /></label>
       </div>

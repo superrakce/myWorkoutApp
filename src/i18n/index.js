@@ -259,10 +259,11 @@ const pairs = {
   protein: ['Protein (g)', '蛋白質（g）'],
   carbs: ['Carbs (g)', '碳水化合物（g）'],
   fat: ['Fat (g)', '脂肪（g）'],
-  foodSource: [
-    'Starter foods contain illustrative values. Check the food label; use custom entries for exact values.',
-    '初始食物使用示例營養值，請以包裝標示核對；精確值可自行輸入。',
-  ],
+  foodSearchLimit: ['Showing the first {count} results. Search by name or food code to narrow the list.', '顯示前 {count} 筆，請用食物名稱或編碼縮小範圍。'],
+  foodSearchEmpty: ['No matching foods.', '找不到符合的食物。'],
+  foodEdibleWeight: ['Enter the weight of the edible portion.', '請輸入可食部重量。'],
+  foodSource: ['Food catalog source', '食物資料來源'],
+  foodSourceTitle: ['China Food Composition, 6th edition (transcribed)', '《中國食物成分表標準版》第 6 版（轉錄資料）'],
   foodComplete: ['Food log is complete for this day', '確認當日飲食紀錄完整'],
   exerciseComplete: ['Exercise log is complete for this day', '確認當日運動紀錄完整'],
   noExercise: ['I did not exercise today', '確認當日未運動'],
@@ -330,8 +331,8 @@ const pairs = {
   eraseConfirm: ['Clear the current data on this device? Google Drive copies will remain. Export a backup first.', '清除此裝置目前資料？Google Drive 副本仍會保留，請先匯出備份。'],
   sources: ['Sources & original assets', '資料來源與原創素材'],
   sourcesText: [
-    'Mifflin–St Jeor resting formula; custom MET estimates; illustrative starter foods. All SVG artwork is original project-owned placeholder artwork, not reviewed exercise instruction.',
-    '靜息代謝採 Mifflin–St Jeor 公式；MET 為自訂估計；初始食物為示例值。全部 SVG 為專案自製原創占位圖，尚非經審查的動作教學。',
+    'Mifflin–St Jeor resting formula; custom MET estimates; China Food Composition, 6th edition (transcribed). All SVG artwork is original project-owned placeholder artwork, not reviewed exercise instruction.',
+    '靜息代謝採 Mifflin–St Jeor 公式；MET 為自訂估計；食物資料取自《中國食物成分表標準版》第 6 版的轉錄資料。全部 SVG 為專案自製原創占位圖，尚非經審查的動作教學。',
   ],
   localOnly: ['LOCAL FIRST', '本機優先'],
   noPlans: [
@@ -350,6 +351,10 @@ const pairs = {
   confirm: ['Confirm', '確認'],
   rest: ['Rest', '休息'],
   setProgress: ['Set {set} of {total}', '第 {set}／{total} 組'],
+  unrated: ['Unrated', '未標示難度'],
+  moreExercises: ['Show more exercises', '顯示更多動作'],
+  exerciseSource: ['Exercise data from', '動作資料來源'],
+  exerciseLicense: ['License', '授權'],
   exCount: ['{count} exercises', '{count} 個動作'],
 }
 const names = {
@@ -365,6 +370,8 @@ const names = {
   calves: ['Calves', '小腿'],
   forearms: ['Forearms', '前臂'],
   wrist: ['Wrist', '手腕'],
+  neck: ['Neck', '頸部'],
+  full_body: ['Full body', '全身'],
   bodyweight: ['Bodyweight', '徒手'],
   dumbbell: ['Dumbbell', '啞鈴'],
   barbell: ['Barbell', '槓鈴'],
