@@ -24,6 +24,7 @@ test.beforeEach(async ({ page }) => {
 test('Puter is set up once and photo selection auto-analyzes editable, selectable foods', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 340, height: 780 })
   // Install the test double on every document, including a reload controlled by the service worker.
   await page.addInitScript((reply) => {
     window.puter = {
@@ -62,6 +63,33 @@ test('Puter is set up once and photo selection auto-analyzes editable, selectabl
   const total = page.getByTestId('photo-totals')
   await expect(total).toContainText('280 kcal')
   await expect(total).toContainText('Fat (g) —')
+  const riceRow = page
+    .locator('.photo-item')
+    .filter({ has: page.getByRole('checkbox', { name: 'Rice', exact: true }) })
+  const layout = await riceRow.evaluate((row) => {
+    const checkbox = row.querySelector('.photo-include input').getBoundingClientRect()
+    const name = row.querySelector('.photo-include span').getBoundingClientRect()
+    const unit = row.querySelector('.photo-weight span').getBoundingClientRect()
+    const weight = row.querySelector('.photo-weight input').getBoundingClientRect()
+    const metrics = row.querySelector('.photo-item-values')
+    const items = [...metrics.children].map((child) => child.getBoundingClientRect())
+    return {
+      checkboxBeforeName:
+        checkbox.right < name.left && checkbox.top < name.bottom && name.top < checkbox.bottom,
+      unitBeforeInput:
+        unit.right < weight.left && unit.top < weight.bottom && weight.top < unit.bottom,
+      rowsOrdered: name.bottom <= weight.top && weight.bottom <= items[0].top,
+      singleLine:
+        items.every((item) => item.top < items[0].bottom && item.bottom > items[0].top) &&
+        metrics.getBoundingClientRect().right <= row.getBoundingClientRect().right,
+    }
+  })
+  expect(layout).toEqual({
+    checkboxBeforeName: true,
+    unitBeforeInput: true,
+    rowsOrdered: true,
+    singleLine: true,
+  })
   const request = await page.evaluate(() => window.photoRequest)
   expect(request.options.model).toBe('gemini-3.1-flash-lite')
   expect(request.messages[0].content[1].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
