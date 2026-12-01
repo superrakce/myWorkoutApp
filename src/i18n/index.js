@@ -340,6 +340,8 @@ const pairs = {
   ],
   useTemplate: ['Use template', '使用模板'],
   copyMeal: ['Copy meal', '複製此餐'],
+  moveMeal: ['Move {name} to another meal', '移動「{name}」到其他餐別'],
+  mealMoved: ['Moved {name} to {meal}', '已將「{name}」移至{meal}'],
   noMeals: ['A fresh page for today’s meals.', '今天的飲食，從這一餐開始。'],
   back: ['Back', '返回'],
   favorite: ['Toggle favorite', '切換收藏'],
