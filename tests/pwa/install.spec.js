@@ -6,11 +6,11 @@ test('the Pages build is installable and meals and exercise search work offline'
   browserName,
 }) => {
   await page.goto('./')
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
-  await page.reload()
   await expect
-    .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state), { timeout: 15_000 })
+    .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state), { timeout: 15_000 })
     .toBe('activated')
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
 
   const manifestLink = page.locator('link[rel="manifest"]')
   const manifestUrl = new URL(await manifestLink.getAttribute('href'), page.url())
