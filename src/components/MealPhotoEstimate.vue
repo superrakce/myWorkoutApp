@@ -242,6 +242,12 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 360px) {
+  .photo-item-values {
+    gap: 0.25rem;
+    font-size: 11px;
+  }
+}
 .photo-manual {
   justify-self: start;
 }

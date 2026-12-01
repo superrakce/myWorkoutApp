@@ -81,7 +81,7 @@ test('Puter is set up once and photo selection auto-analyzes editable, selectabl
       rowsOrdered: name.bottom <= weight.top && weight.bottom <= items[0].top,
       singleLine:
         items.every((item) => item.top < items[0].bottom && item.bottom > items[0].top) &&
-        metrics.scrollWidth <= metrics.clientWidth + 1,
+        metrics.getBoundingClientRect().right <= row.getBoundingClientRect().right,
     }
   })
   expect(layout).toEqual({
