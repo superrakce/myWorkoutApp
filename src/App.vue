@@ -31,7 +31,7 @@ const links = [
   ['/body', 'body', Activity],
   ['/settings', 'settings', Settings],
 ]
-const title = computed(() => links.find((l) => l[0] === route.path)?.[1] || 'player')
+const title = computed(() => route.meta.title || links.find((l) => l[0] === route.path)?.[1] || 'player')
 watch(
   locale,
   (l) => {

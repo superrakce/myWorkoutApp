@@ -415,6 +415,7 @@ REQ-18：Samsung Android Chrome 與 iPhone Safari 可將網站安裝至主畫面
 • 翻譯資源集中於 en 與 zh-TW，依 common、exercise、plan、player、history、nutrition、stats、settings 分組。
 • 靜態食品與動作資料於建置／資料準備階段轉換，不依賴每次開頁即時爬取外部網站。
 • 動作庫內建 Exercises Dataset 與 Gym Exercise Guide 的授權文字資料，保留既有動作與識別碼，依動作名稱及相容器材去除重複。介面與說明使用英文及繁體中文。
+• Calistree 公開計畫、單次課表、動作及其關聯在建置時打包，提供站內瀏覽、搜尋及原始資料連結。課表保留公開順序及整體時間，逐組訓練設定以原始資料為準。
 • 第一版不預設串接 GymVisual 或 MuscleWiki API；視覺／互動參考與資料授權整合分開。
 • 若日後採用需要密鑰的外部 API，經後端代理；不可把永久金鑰放進前端 bundle。
 

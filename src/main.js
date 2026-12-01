@@ -18,6 +18,11 @@ const router = createRouter({
     { path: '/', component: Dashboard },
     { path: '/exercises', component: Exercises },
     { path: '/plans', component: Plans },
+    {
+      path: '/plans/calistree',
+      component: () => import('./views/Calistree.vue'),
+      meta: { title: 'calistreeLibrary' },
+    },
     { path: '/history', component: History },
     { path: '/nutrition', component: Nutrition },
     { path: '/body', component: Body },

@@ -110,6 +110,7 @@ function remove(id) {
     </div>
     <div class="section-heading spaced">
       <h2>{{ t('templates') }}</h2>
+      <RouterLink to="/plans/calistree" class="button soft">{{ t('calistreeLibrary') }}</RouterLink>
     </div>
     <div class="plan-grid">
       <PlanCard
