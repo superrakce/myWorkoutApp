@@ -46,7 +46,9 @@ test('the Pages build is installable and meals and exercise search work offline'
 
   await page.goto('./#/exercises')
   await page.getByRole('textbox', { name: 'Search exercises in English or Chinese' }).fill('burpee')
-  await page.getByRole('button', { name: 'burpee', exact: true }).click()
+  const burpee = page.getByRole('button', { name: 'burpee', exact: true })
+  await burpee.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await burpee.click()
   await expect(page.getByRole('dialog')).toContainText('Exercises Dataset')
   await expect(page.getByRole('dialog').locator('ol li')).not.toHaveCount(0)
 })
