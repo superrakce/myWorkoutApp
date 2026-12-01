@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Download, Upload, ShieldCheck } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app.js'
 import AccountSyncPanel from '../components/account/AccountSyncPanel.vue'
+import MealPhotoSettings from '../components/MealPhotoSettings.vue'
 import { useSyncStore } from '../stores/sync.js'
 import { validateBackup } from '../repositories/database.js'
 const cloud = useSyncStore()
@@ -99,6 +100,7 @@ function zone(e) {
   </div>
   <AccountSyncPanel />
   <div class="settings-grid">
+    <MealPhotoSettings />
     <section class="panel">
       <h2>{{ t('language') }}</h2>
       <label

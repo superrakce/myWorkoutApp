@@ -1,5 +1,4 @@
 import { accountSession } from '../services/accountSession.js'
-import { disconnectOpenRouter } from '../services/mealPhotoAi.js'
 import { defineStore } from 'pinia'
 import { ref, watch, computed } from 'vue'
 import { resolveExercise, visibleExercises, validateExercise } from '../services/exerciseLibrary.js'
@@ -73,7 +72,6 @@ export const useAppStore=defineStore('app',()=>{
     else{clearTimeout(timer);timer=setTimeout(()=>persist().catch(()=>{}),500)}
   },{deep:true,flush:'sync'})
   async function switchWorkspace(nextScope,person=null){
-    if(nextScope!==scope.value)disconnectOpenRouter(scope.value)
     if(data.value.active&&!['completed','aborted'].includes(data.value.active.status))data.value.active.status='paused'
     await persist()
     const stored=await readWorkspace(nextScope)

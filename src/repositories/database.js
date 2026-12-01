@@ -98,6 +98,7 @@ export function validateBackup(b) {
     fail()
   }
   if (![d.settings.musicVolume, d.settings.cueVolume].every((v) => num(v) && v <= 1)) fail()
+  if (d.settings.puterMealPhoto !== undefined && typeof d.settings.puterMealPhoto !== 'boolean') fail()
   for (const [key, v] of Object.entries(d.days))
     if (!date(key) || !obj(v) || Object.values(v).some((b) => typeof b !== 'boolean')) fail()
   for (const p of d.plans)
