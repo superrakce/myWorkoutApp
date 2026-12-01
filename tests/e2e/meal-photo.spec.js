@@ -1,9 +1,11 @@
-import { createHash } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 
 const estimate = {
-  name: 'Photo rice bowl',
-  items: [{ name: 'Rice', grams: 100, kcal: 150 }],
+  name: 'Rice and chicken',
+  items: [
+    { name: 'Rice', grams: 100, kcal: 150, protein: 3.3, carbs: 29, fat: 0.4 },
+    { name: 'Chicken', grams: 80, kcal: 130, protein: 24, carbs: 0, fat: null },
+  ],
   note: 'Portion estimated',
 }
 const photo = {
@@ -15,107 +17,87 @@ const photo = {
   ),
 }
 
-async function openPhoto(page, provider) {
+test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('form-locale', 'en'))
-  await page.goto('./#/nutrition?new=1')
-  await page.getByRole('button', { name: 'Analyze a meal photo' }).click()
-  await page.getByLabel('AI provider').selectOption(provider)
-}
+})
 
-async function applyEstimate(page) {
-  await page.getByLabel('Choose a photo', { exact: true }).setInputFiles(photo)
-  await page.getByRole('button', { name: 'Analyze photo', exact: true }).click()
-  await expect(page.getByText('Rice · 100 g · 150 kcal')).toBeVisible()
-  await expect(page.locator('.meal-row')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Use estimate' }).click()
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(estimate.name)
-  await page.getByLabel('Calories', { exact: true }).fill('175')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.locator('.meal-row')).toContainText('175 kcal')
-}
-
-test('Puter uses a user-initiated authorization and applies a photo estimate without auto-saving', async ({
+test('Puter is set up once and photo selection auto-analyzes editable, selectable foods', async ({
   page,
 }) => {
   await page.route('https://js.puter.com/v2/', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
       body:
-        'window.puter={auth:{isSignedIn:()=>window.authorized===true,signIn:()=>{window.authorized=true;window.clicked=navigator.userActivation.isActive}},ai:{chat:(messages,options)=>{window.photoRequest={messages,options};return {message:{content:' +
+        'window.puter={auth:{' +
+        'isSignedIn:()=>localStorage.getItem("mock-puter-signed-in")==="yes",' +
+        'signIn:()=>{if(!navigator.userActivation.isActive)throw Error();localStorage.setItem("mock-puter-signed-in","yes")},' +
+        'signOut:()=>localStorage.removeItem("mock-puter-signed-in")},' +
+        'ai:{chat:(messages,options)=>{window.photoRequest={messages,options};return {message:{content:' +
         JSON.stringify(JSON.stringify(estimate)) +
         '}}}}}',
     }),
   )
-  await openPhoto(page, 'puter')
-  await page.getByRole('button', { name: 'Connect provider' }).click()
-  await expect(page.getByText('AI connected')).toBeVisible()
-  await applyEstimate(page)
-  expect(await page.evaluate(() => window.clicked)).toBe(true)
+
+  await page.goto('./#/nutrition?new=1')
+  await expect(page.getByLabel('Take a photo', { exact: true })).toBeDisabled()
+  await expect(page.getByLabel('Choose a photo', { exact: true })).toBeDisabled()
+  await page.getByRole('link', { name: 'Set up Puter in Settings' }).click()
+  await page.getByRole('button', { name: 'Connect Puter', exact: true }).click()
+  await expect(page.getByText('Puter connected', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Puter connected', { exact: true })).toBeVisible()
+
+  await page.goto('./#/nutrition?new=1')
+  await expect(page.getByLabel('Take a photo', { exact: true })).toHaveAttribute(
+    'capture',
+    'environment',
+  )
+  await page.getByLabel('Choose a photo', { exact: true }).setInputFiles(photo)
+  const total = page.getByTestId('photo-totals')
+  await expect(total).toContainText('280 kcal')
+  await expect(total).toContainText('Fat (g) —')
   const request = await page.evaluate(() => window.photoRequest)
   expect(request.options.model).toBe('gemini-3.1-flash-lite')
   expect(request.messages[0].content[1].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
+  await expect(page.getByRole('combobox', { name: 'Food', exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Calories', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.meal-row')).toHaveCount(0)
+
+  await page.getByLabel('Weight for Rice (g)', { exact: true }).fill('200')
+  await expect(total).toContainText('430 kcal')
+  await page.getByRole('checkbox', { name: 'Chicken', exact: true }).uncheck()
+  await expect(total).toContainText('300 kcal')
+  await expect(total).toContainText('Protein (g) 6.6')
+  await expect(total).toContainText('Carbs (g) 58')
+  await expect(total).toContainText('Fat (g) 0.8')
+  await page.getByRole('checkbox', { name: 'Rice', exact: true }).uncheck()
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Rice', exact: true }).check()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.locator('.meal-row')).toContainText('300 kcal')
+  await expect(page.locator('.meal-row')).not.toContainText('Chicken')
+  await page.locator('.meal-row').getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByLabel('Protein (g)', { exact: true })).toHaveValue('6.6')
+  await expect(page.getByLabel('Carbs (g)', { exact: true })).toHaveValue('58')
+  await expect(page.getByLabel('Fat (g)', { exact: true })).toHaveValue('0.8')
+
+  await page.goto('./#/settings')
+  await page.getByRole('button', { name: 'Disconnect Puter', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Connect Puter', exact: true })).toBeEnabled()
+  await page.goto('./#/nutrition?new=1')
+  await expect(page.getByLabel('Choose a photo', { exact: true })).toBeDisabled()
 })
 
-test('OpenRouter exchanges the matched PKCE callback and sends a photo with an in-memory key', async ({
-  page,
-  context,
-}) => {
-  let challenge
-  let exchanges = 0
-  await context.route(
-    (url) => url.origin === 'https://openrouter.ai' && url.pathname === '/auth',
-    (route) => {
-      const url = new URL(route.request().url())
-      challenge = url.searchParams.get('code_challenge')
-      expect(url.searchParams.get('code_challenge_method')).toBe('S256')
-      const target = new URL(url.searchParams.get('callback_url'))
-      expect(target.searchParams.get('formPhoto')).toMatch(/^[\w-]{32}$/)
-      target.searchParams.set('code', 'test-code')
-      return route.fulfill({
-        contentType: 'text/html',
-        body: '<script>location.replace(' + JSON.stringify(target.href) + ')</script>',
-      })
-    },
-  )
-  // Stub fetch after the cross-site navigation so the WebKit process swap cannot bypass the test route.
-  await page.exposeFunction('photoApiFixture', (url, request) => {
-    const body = JSON.parse(request.body)
-    if (url.endsWith('/auth/keys')) {
-      exchanges++
-      expect(body.code).toBe('test-code')
-      expect(createHash('sha256').update(body.code_verifier).digest('base64url')).toBe(challenge)
-      return { key: 'mock-ai-key' }
-    }
-    expect(request.headers.Authorization).toBe('Bearer mock-ai-key')
-    expect(body.model).toBe('google/gemma-4-31b-it:free')
-    expect(body.messages[0].content[1].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
-    return { choices: [{ message: { content: JSON.stringify(estimate) } }] }
-  })
-  await page.addInitScript(() => {
-    const original = window.fetch.bind(window)
-    window.fetch = async (url, init) => {
-      if (
-        url !== 'https://openrouter.ai/api/v1/auth/keys' &&
-        url !== 'https://openrouter.ai/api/v1/chat/completions'
-      ) {
-        return original(url, init)
-      }
-      const response = await window.photoApiFixture(url, { headers: init.headers, body: init.body })
-      return Response.json(response)
-    }
-  })
-  await openPhoto(page, 'openrouter')
-  await page.getByRole('button', { name: 'Connect provider' }).click()
-  await expect(page.getByText('AI connected')).toBeVisible()
-  await expect(page).toHaveURL(/\/#\/nutrition$/)
-  expect(exchanges).toBe(1)
-  expect(
-    await page.evaluate(() =>
-      [JSON.stringify(localStorage), JSON.stringify(sessionStorage)].join(),
-    ),
-  ).not.toMatch(/mock-ai-key|form-openrouter-pkce/)
-  await applyEstimate(page)
-  await page.goto('./?formPhoto=unsolicited&code=invalid')
-  await expect(page.getByRole('alert').filter({ hasText: 'authorization return' })).toBeVisible()
-  expect(exchanges).toBe(1)
+test('choosing a catalog food shows nutrition for the actual weight', async ({ page }) => {
+  await page.goto('./#/nutrition?new=1')
+  await page.getByRole('combobox', { name: 'Food', exact: true }).selectOption('rice')
+  const macros = page.getByTestId('catalog-nutrients')
+  await expect(macros).toContainText('Protein (g) · 2.7')
+  await expect(macros).toContainText('Carbs (g) · 28')
+  await expect(macros).toContainText('Fat (g) · 0.3')
+  await page.getByLabel('Grams', { exact: true }).fill('200')
+  await expect(macros).toContainText('Protein (g) · 5.4')
+  await expect(macros).toContainText('Carbs (g) · 56')
+  await expect(macros).toContainText('Fat (g) · 0.6')
+  await expect(page.locator('.entry-total')).toContainText('260 kcal')
 })

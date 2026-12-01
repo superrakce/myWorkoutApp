@@ -1,275 +1,220 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Camera } from 'lucide-vue-next'
+import { Camera, Image } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app.js'
 import {
   analyzeMealPhoto,
-  completeOpenRouter,
-  connectOpenRouter,
-  disconnectOpenRouter,
-  hasOpenRouterReturn,
-  hasOpenRouterSession,
   loadPuter,
   prepareMealPhoto,
+  scaleMealPhotoItem,
+  summarizeMealPhoto,
 } from '../services/mealPhotoAi.js'
 
-const props = defineProps({ date: { type: String, required: true } })
-const emit = defineEmits(['apply'])
-const { t, locale } = useI18n()
-const scope = useAppStore().scope
-const opened = ref(hasOpenRouterReturn())
-const provider = ref(opened.value ? 'openrouter' : '')
-const puter = shallowRef()
-const connected = ref(hasOpenRouterSession(scope))
-const image = ref('')
-const estimate = ref()
+defineProps({ photoMode: Boolean })
+const emit = defineEmits(['start', 'draft', 'manual'])
+const store = useAppStore()
+const { t, n, locale } = useI18n()
+const enabled = computed(() => store.data.settings.puterMealPhoto === true)
 const busy = ref(false)
 const error = ref('')
-const lifetime = new AbortController()
+const estimate = ref()
+const items = ref([])
+const summary = computed(() => summarizeMealPhoto(items.value))
+const rows = computed(() => items.value.map(scaleMealPhotoItem))
+watch(summary, (value) => emit('draft', value), { flush: 'sync' })
+let generation = 0
 
-function showError(cause, fallback = 'mealPhotoFailed') {
-  if (lifetime.signal.aborted) return
-  error.value = /^mealPhoto[A-Za-z]+$/.test(cause?.message) ? cause.message : fallback
-}
-
-async function selectProvider() {
+function clear() {
+  generation++
+  busy.value = false
+  error.value = ''
   estimate.value = undefined
-  error.value = ''
-  connected.value = provider.value === 'openrouter' && hasOpenRouterSession(scope)
-  if (provider.value !== 'puter') return
-  busy.value = true
-  try {
-    puter.value = await loadPuter()
-    connected.value = puter.value.auth.isSignedIn()
-  } catch (cause) {
-    showError(cause)
-  } finally {
-    busy.value = false
-  }
+  items.value = []
 }
-
-async function connect() {
-  busy.value = true
-  error.value = ''
-  try {
-    if (provider.value === 'openrouter') {
-      await connectOpenRouter(scope, props.date)
-      return
-    }
-    if (!puter.value) throw Error('mealPhotoUnavailable')
-    await puter.value.auth.signIn()
-    connected.value = puter.value.auth.isSignedIn()
-    if (!connected.value) throw Error('mealPhotoAuth')
-  } catch (cause) {
-    showError(cause, 'mealPhotoAuth')
-  } finally {
-    busy.value = false
-  }
+function switchToManual() {
+  clear()
+  emit('manual')
 }
-
-async function disconnect() {
-  busy.value = true
-  error.value = ''
-  try {
-    if (provider.value === 'puter') await puter.value.auth.signOut()
-    else disconnectOpenRouter(scope)
-    connected.value = false
-    estimate.value = undefined
-  } catch (cause) {
-    showError(cause)
-  } finally {
-    busy.value = false
-  }
+function format(value) {
+  return value == null ? '—' : n(value, { maximumFractionDigits: 1 })
 }
 
 async function selectPhoto(event) {
   const file = event.target.files?.[0]
   event.target.value = ''
-  if (!file) return
+  if (!file || busy.value || !enabled.value) return
+  clear()
+  const request = generation
+  emit('start')
   busy.value = true
-  error.value = ''
-  image.value = ''
-  estimate.value = undefined
-  try {
-    image.value = await prepareMealPhoto(file)
-  } catch (cause) {
-    showError(cause, 'mealPhotoInvalid')
-  } finally {
-    busy.value = false
-  }
-}
-
-async function analyze() {
-  busy.value = true
-  error.value = ''
-  estimate.value = undefined
-  let timer
+  let timeout
+  let fallback = 'mealPhotoInvalid'
   try {
     if (!navigator.onLine) throw Error('mealPhotoOffline')
-    estimate.value = await Promise.race([
-      analyzeMealPhoto({
-        provider: provider.value,
-        puter: puter.value,
-        scope,
-        image: image.value,
-        locale: locale.value,
-        signal: lifetime.signal,
-      }),
+    const image = await prepareMealPhoto(file)
+    fallback = 'mealPhotoFailed'
+    const puter = await loadPuter()
+    if (request !== generation) return
+    const result = await Promise.race([
+      analyzeMealPhoto(puter, image, locale.value),
       new Promise((_, reject) => {
-        timer = setTimeout(() => reject(Error('mealPhotoFailed')), 46_000)
+        timeout = setTimeout(() => reject(Error('mealPhotoFailed')), 45_000)
       }),
     ])
+    if (request === generation) {
+      estimate.value = result
+      items.value = result.items.map((item) => ({ ...item, weight: item.grams, included: true }))
+    }
   } catch (cause) {
-    if (provider.value === 'openrouter') connected.value = hasOpenRouterSession(scope)
-    if (provider.value === 'puter' && cause?.error === 'insufficient_funds') {
-      showError(Error('mealPhotoQuota'))
-    } else showError(cause)
+    if (request !== generation) return
+    if (cause?.error === 'insufficient_funds') error.value = 'mealPhotoQuota'
+    else if (['popup_blocked', 'auth_window_closed', 'auth_required'].includes(cause?.error))
+      error.value = 'mealPhotoAuth'
+    else error.value = /^mealPhoto[A-Za-z]+$/.test(cause?.message) ? cause.message : fallback
   } finally {
-    clearTimeout(timer)
-    busy.value = false
+    clearTimeout(timeout)
+    if (request === generation) busy.value = false
   }
 }
 
-function apply() {
-  emit('apply', estimate.value)
-  estimate.value = undefined
-  image.value = ''
-  opened.value = false
-}
-
-onMounted(async () => {
-  if (!hasOpenRouterReturn()) return
-  busy.value = true
-  try {
-    await completeOpenRouter(scope, lifetime.signal)
-    connected.value = true
-  } catch (cause) {
-    showError(cause)
-  } finally {
-    busy.value = false
-  }
+onBeforeUnmount(() => {
+  generation++
 })
-onBeforeUnmount(() => lifetime.abort())
 </script>
 
 <template>
-  <section class="meal-photo">
-    <button
-      class="button soft"
-      type="button"
-      :aria-expanded="opened"
-      :disabled="busy"
-      @click="opened = !opened"
-    >
-      <Camera :size="17" />{{ t('mealPhotoOpen') }}
-    </button>
-    <div v-if="opened" class="photo-controls">
-      <label>
-        {{ t('mealPhotoProvider') }}
-        <select v-model="provider" :disabled="busy" @change="selectProvider">
-          <option value="" disabled>{{ t('mealPhotoChooseProvider') }}</option>
-          <option value="puter">Puter.js</option>
-          <option value="openrouter">OpenRouter</option>
-        </select>
+  <section class="meal-photo" :aria-busy="busy">
+    <div class="photo-actions">
+      <label class="photo-file button soft">
+        <Camera :size="17" />{{ t('mealPhotoCamera') }}
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          :disabled="busy || !enabled"
+          @change="selectPhoto"
+        />
       </label>
-      <p class="muted small">{{ t('mealPhotoPrivacy') }}</p>
-      <div v-if="provider" class="photo-actions">
-        <button
-          v-if="!connected"
-          type="button"
-          class="button soft"
-          :disabled="busy"
-          @click="provider === 'puter' && !puter ? selectProvider() : connect()"
-        >
-          {{ t(provider === 'puter' && !puter ? 'retry' : 'mealPhotoConnect') }}
-        </button>
-        <template v-else>
-          <span role="status">{{ t('mealPhotoConnected') }}</span>
-          <button type="button" class="button soft" :disabled="busy" @click="disconnect">
-            {{ t('mealPhotoDisconnect') }}
-          </button>
-        </template>
-      </div>
-      <div v-if="connected" class="photo-controls">
-        <div class="photo-actions">
-          <label class="photo-file button soft">
-            {{ t('mealPhotoCamera') }}
+      <label class="photo-file button soft">
+        <Image :size="17" />{{ t('mealPhotoPick') }}
+        <input type="file" accept="image/*" :disabled="busy || !enabled" @change="selectPhoto" />
+      </label>
+    </div>
+    <p v-if="!enabled || error === 'mealPhotoAuth'" class="small">
+      <RouterLink to="/settings">{{ t('mealPhotoGoSettings') }}</RouterLink>
+    </p>
+    <p v-if="busy" role="status">{{ t('mealPhotoWorking') }}</p>
+    <p v-if="error" class="error" role="alert">{{ t(error) }}</p>
+    <div v-if="estimate" class="photo-result">
+      <strong>{{ estimate.name }}</strong>
+      <p class="small muted">{{ t('mealPhotoEstimate') }} {{ estimate.note }}</p>
+      <ul class="photo-items">
+        <li v-for="(item, i) in items" :key="i" class="photo-item">
+          <label class="photo-include">
+            <input v-model="item.included" type="checkbox" />
+            {{ item.name }}
+          </label>
+          <label>
+            {{ t('grams') }}
             <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              :disabled="busy"
-              @change="selectPhoto"
+              v-model.number="item.weight"
+              type="number"
+              min="0.1"
+              max="5000"
+              step="0.1"
+              :aria-label="t('mealPhotoWeight', { food: item.name })"
+              :disabled="!item.included"
             />
           </label>
-          <label class="photo-file button soft">
-            {{ t('mealPhotoPick') }}
-            <input type="file" accept="image/*" :disabled="busy" @change="selectPhoto" />
-          </label>
-        </div>
-        <img v-if="image" :src="image" :alt="t('mealPhotoPreview')" />
-        <button v-if="image" type="button" class="button primary" :disabled="busy" @click="analyze">
-          {{ t('mealPhotoAnalyze') }}
-        </button>
+          <div v-if="rows[i]" class="small photo-values">
+            <strong>{{ format(rows[i].kcal) }} kcal</strong>
+            <span>{{ t('protein') }} {{ format(rows[i].protein) }}</span>
+            <span>{{ t('carbs') }} {{ format(rows[i].carbs) }}</span>
+            <span>{{ t('fat') }} {{ format(rows[i].fat) }}</span>
+          </div>
+        </li>
+      </ul>
+      <div v-if="summary" class="photo-values" aria-live="polite" data-testid="photo-totals">
+        <strong>{{ t('mealPhotoTotal') }} {{ format(summary.kcal) }} kcal</strong>
+        <span>{{ t('protein') }} {{ format(summary.protein) }}</span>
+        <span>{{ t('carbs') }} {{ format(summary.carbs) }}</span>
+        <span>{{ t('fat') }} {{ format(summary.fat) }}</span>
       </div>
-      <p v-if="busy" role="status">{{ t('mealPhotoWorking') }}</p>
-      <p v-if="error" class="error" role="alert">{{ t(error) }}</p>
-      <div v-if="estimate" class="photo-controls">
-        <strong>{{ estimate.name }} · {{ estimate.kcal }} kcal</strong>
-        <ul>
-          <li v-for="(item, index) in estimate.items" :key="index">
-            {{ item.name }} · {{ item.grams }} g · {{ item.kcal }} kcal
-          </li>
-        </ul>
-        <p class="small muted">{{ t('mealPhotoEstimate') }} {{ estimate.note }}</p>
-        <button class="button soft" type="button" @click="apply">{{ t('mealPhotoApply') }}</button>
-      </div>
+      <p v-else class="small muted">{{ t('mealPhotoChooseItems') }}</p>
     </div>
+    <button v-if="photoMode" type="button" class="button soft photo-manual" @click="switchToManual">
+      {{ t('mealPhotoManual') }}
+    </button>
   </section>
 </template>
 
 <style scoped>
-.meal-photo,
-.photo-controls {
+.meal-photo {
   display: grid;
-  gap: 0.65rem;
-  justify-items: start;
-}
-.photo-controls {
-  width: 100%;
-}
-.photo-controls label,
-.photo-controls select {
-  max-width: 100%;
+  gap: 0.5rem;
 }
 .photo-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0.5rem;
 }
-.photo-file {
+.meal-photo .photo-file {
   position: relative;
+  display: inline-flex;
   cursor: pointer;
 }
 .photo-file:focus-within {
   outline: 2px solid var(--color-accent);
 }
+.photo-file:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
 .photo-file input {
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
   opacity: 0;
-  cursor: pointer;
+  cursor: inherit;
 }
-.photo-controls p,
-.photo-controls ul {
+.meal-photo p,
+.meal-photo ul {
   margin: 0;
 }
-.photo-controls img {
-  max-width: 100%;
-  max-height: 180px;
+.photo-result {
+  display: grid;
+  gap: 0.6rem;
+}
+.photo-items {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+.photo-item {
+  padding: 0.6rem;
+  border: 1px solid var(--color-divider);
   border-radius: 8px;
+}
+.meal-photo .photo-include {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.photo-include input {
+  width: auto;
+}
+.photo-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.65rem;
+}
+.photo-manual {
+  justify-self: start;
+}
+.meal-photo a {
+  text-decoration: underline;
 }
 </style>
