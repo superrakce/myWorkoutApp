@@ -159,26 +159,3 @@ export const templates = [
     items: [{ exerciseId: 'squat', mode: 'time', target: 20, weight: 0 }],
   },
 ]
-// Curated illustrative values, intentionally not represented as a verified TFDA dataset.
-export const foods = [
-  ['rice', 'Cooked rice', '熟白飯', 130, 2.7, 28, 0.3],
-  ['egg', 'Boiled egg', '水煮蛋', 155, 13, 1.1, 11],
-  ['chicken', 'Cooked chicken breast', '熟雞胸肉', 165, 31, 0, 3.6],
-  ['banana', 'Banana', '香蕉', 89, 1.1, 23, 0.3],
-  ['oats', 'Dry oats', '乾燕麥', 389, 17, 66, 7],
-  ['milk', 'Whole milk', '全脂牛奶', 61, 3.2, 4.8, 3.3],
-  ['tofu', 'Firm tofu', '板豆腐', 85, 8.5, 2, 5],
-  ['broccoli', 'Cooked broccoli', '熟青花菜', 35, 2.4, 7, 0.4],
-  ['salmon', 'Cooked salmon', '熟鮭魚', 206, 22, 0, 12],
-  ['apple', 'Apple', '蘋果', 52, 0.3, 14, 0.2],
-  ['yogurt', 'Plain yogurt', '原味優格', 61, 3.5, 4.7, 3.3],
-  ['sweetpotato', 'Cooked sweet potato', '熟地瓜', 90, 2, 21, 0.2],
-].map(([id, en, zh, kcal, protein, carbs, fat]) => ({
-  id,
-  name: { en, 'zh-TW': zh },
-  kcal,
-  protein,
-  carbs,
-  fat,
-  source: 'illustrative-v1',
-}))

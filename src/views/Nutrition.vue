@@ -3,6 +3,7 @@ import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Plus, Trash2, Copy, GripVertical, Pencil } from 'lucide-vue-next'
+import { foodSourceUrl } from '../data/foods.js'
 import { useAppStore } from '../stores/app.js'
 import { localDate, uid, clone, dailyStats } from '../services/domain.js'
 import NutritionEntryForm from '../components/NutritionEntryForm.vue'
@@ -248,7 +249,10 @@ function copy(meal) {
       }}</label
     >
   </section>
-  <p class="muted small">{{ t('foodSource') }}</p>
+  <p class="muted small">
+    {{ t('foodSource') }}
+    <a :href="foodSourceUrl" target="_blank" rel="noopener noreferrer">{{ t('foodSourceTitle') }}</a>
+  </p>
   <EnergyStats />
   <div v-if="form" class="modal-overlay" @click.self="form = false">
     <section class="modal compact" role="dialog" aria-modal="true" :aria-label="t('logMeal')">
