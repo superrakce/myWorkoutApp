@@ -45,11 +45,17 @@ async function save(m) {
 function remove(id) {
   if (confirm(t('confirmDelete'))) store.data.meals = store.data.meals.filter((m) => m.id !== id)
 }
-function moveMeal(id, slot) {
+async function moveMeal(id, slot) {
   const entry = meals.value.find((item) => item.id === id)
   if (!entry || !mealSlots.includes(slot) || entry.meal === slot) return
+  moveMessage.value = ''
   entry.meal = slot
-  moveMessage.value = t('mealMoved', { name: entry.name, meal: t(slot) })
+  try {
+    await store.persist()
+    if (entry.date === date.value && entry.meal === slot) {
+      moveMessage.value = t('mealMoved', { name: entry.name, meal: t(slot) })
+    }
+  } catch {}
 }
 async function showMealPicker(event, entry) {
   if (event.detail && suppressClick) {
@@ -234,7 +240,7 @@ function copy(meal) {
       aria-hidden="true"
     >{{ drag.entry.name }}</div>
   </Teleport>
-  <p class="meal-move-status" role="status">{{ moveMessage }}</p>
+  <p v-if="moveMessage" class="small muted" role="status">{{ moveMessage }}</p>
   <section class="panel completeness">
     <label v-for="k in ['foodComplete', 'exerciseComplete', 'noExercise']" :key="k" class="checkbox"
       ><input type="checkbox" :checked="status[k]" @change="update(k, $event.target.checked)" />{{
@@ -285,14 +291,6 @@ function copy(meal) {
   pointer-events: none;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.meal-move-status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
   white-space: nowrap;
 }
 .meal-picker {
