@@ -113,8 +113,9 @@ function addDetail(){adding.value=detail.value;detail.value=null}
 <template>
   <div class="page-heading">
     <h1>{{ t('exercises') }}</h1>
-    <div class="form-actions">
+    <div class="form-actions exercise-heading-actions">
       <button class="button primary" @click="editExercise({})">{{ t('newExercise') }}</button>
+      <RouterLink to="/plans/calistree?kind=exercises" class="button soft">{{ t('calistreeLibrary') }}</RouterLink>
       <RouterLink to="/plans" class="button soft">{{ t('plans') }}</RouterLink>
     </div>
   </div>
@@ -284,6 +285,9 @@ function addDetail(){adding.value=detail.value;detail.value=null}
 </template>
 
 <style scoped>
+.exercise-heading-actions {
+  flex-wrap: wrap;
+}
 .exercise-more {
   margin-top: 1rem;
 }

@@ -50,4 +50,8 @@ test('the Pages build is installable and meals and exercise search work offline'
   const search = page.getByRole('textbox', { name: 'Search exercises in English or Chinese' })
   await search.fill('burpee')
   await expect(page.getByRole('button', { name: 'burpee', exact: true })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Calistree library', exact: true }).press('Enter')
+  await page.getByRole('searchbox').fill('high knees')
+  await expect(page.getByRole('link', { name: 'High knees', exact: true })).toBeVisible()
 })
