@@ -42,7 +42,7 @@ export default defineConfig({
       output: {
         // Keep each catalog under Workbox's per-file precache limit.
         manualChunks(id) {
-          return id.match(/\/src\/data\/(gym-guide|exercise-dataset)\.json$/)?.[1]
+          return id.match(/\/src\/data\/(gym-guide|exercise-dataset|china-food-composition)\.json$/)?.[1]
         },
       },
     },
