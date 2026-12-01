@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Search, X } from 'lucide-vue-next'
 import { useAppStore } from '../stores/app.js'
-import { equipment } from '../data/catalog.js'
+import { difficulties, equipment } from '../data/catalog.js'
 import { filterExercises } from '../services/domain.js'
 import BodyPartSelector from '../components/BodyPartSelector.vue'
 import ExerciseEditor from '../components/ExerciseEditor.vue'
@@ -46,9 +46,21 @@ watch(
     if (p) filters.part = p
   },
 )
+const pageSize = 36
+const visibleCount = ref(pageSize)
+const licenseBase = import.meta.env.BASE_URL + 'licenses/'
+const sources = {
+  'gym-guide': ['Gym Exercise Guide', 'https://github.com/gengyueworks/gym-exercise-guide', 'gym-exercise-guide.txt'],
+  'exercise-dataset': ['Exercises Dataset', 'https://github.com/hasaneyldrm/exercises-dataset', 'exercise-dataset.txt'],
+}
+const source = computed(() => {
+  const origin = detail.value?.catalogOrigin
+  return Object.hasOwn(sources, origin) ? sources[origin] : null
+})
 const visible = computed(() =>
   filterExercises(store.exercises, { ...filters, favoriteIds: store.data.favorites }),
 )
+watch(filters, () => { visibleCount.value = pageSize })
 function clear() {
   Object.assign(filters, {
     query: '',
@@ -146,7 +158,7 @@ function addDetail(){adding.value=detail.value;detail.value=null}
           >{{ t('difficulty')
           }}<select v-model="filters.difficulty">
             <option value="">{{ t('all') }}</option>
-            <option v-for="k in ['beginner', 'intermediate', 'advanced']" :key="k" :value="k">
+            <option v-for="k in difficulties" :key="k" :value="k">
               {{ t(k) }}
             </option>
           </select></label
@@ -179,7 +191,7 @@ function addDetail(){adding.value=detail.value;detail.value=null}
       <p v-if="!visible.length" class="empty-state">{{ t('noResults') }}</p>
       <div class="exercise-grid">
         <ExerciseCard
-          v-for="e in visible"
+          v-for="e in visible.slice(0, visibleCount)"
           :key="e.id"
           :exercise="e"
           :favorite="store.data.favorites.includes(e.id)"
@@ -190,6 +202,12 @@ function addDetail(){adding.value=detail.value;detail.value=null}
           @add="adding = e"
         />
       </div>
+      <button
+        v-if="visible.length > visibleCount"
+        type="button"
+        class="button soft exercise-more"
+        @click="visibleCount += pageSize"
+      >{{ t('moreExercises') }}</button>
     </section>
   </div>
   <ExerciseEditor v-if="editing" :key="editing.id || 'new'" :exercise="editing" :busy="saving" :error="formError" @save="saveExercise" @cancel="editing = null" />
@@ -201,7 +219,9 @@ function addDetail(){adding.value=detail.value;detail.value=null}
       </div>
       <ExerciseArt :part="detail.primary[0]" large />
       <p class="small muted">{{ t('placeholder') }}</p>
-      <p>{{ detail.name[locale === 'en' ? 'zh-TW' : 'en'] }}</p>
+      <p v-if="detail.name.en !== detail.name['zh-TW']">
+        {{ detail.name[locale === 'en' ? 'zh-TW' : 'en'] }}
+      </p>
       <p>{{ t(detail.type) }} · {{ t(detail.difficulty) }}</p>
       <p>
         <b>{{ t('equipment') }}:</b>
@@ -211,10 +231,19 @@ function addDetail(){adding.value=detail.value;detail.value=null}
         <b>{{ t('primary') }}:</b>
         {{ detail.primary.map((x) => t('labels.' + x)).join(' · ') }}
       </p>
+      <p v-if="detail.secondary.length">
+        <b>{{ t('secondary') }}:</b>
+        {{ detail.secondary.map((x) => t('labels.' + x)).join(' · ') }}
+      </p>
       <h3>{{ t('steps') }}</h3>
       <ol>
         <li v-for="s in detail.steps[locale]" :key="s">{{ s }}</li>
       </ol>
+      <p v-if="source" class="small muted">
+        {{ t('exerciseSource') }}
+        <a :href="source[1]" target="_blank" rel="noopener noreferrer">{{ source[0] }}</a>
+        · <a :href="licenseBase + source[2]" target="_blank" rel="noopener">{{ t('exerciseLicense') }}</a>
+      </p>
       <p class="callout">{{ t('safety') }}</p>
       <button
         class="button primary"
@@ -253,3 +282,9 @@ function addDetail(){adding.value=detail.value;detail.value=null}
     </form>
   </div>
 </template>
+
+<style scoped>
+.exercise-more {
+  margin-top: 1rem;
+}
+</style>

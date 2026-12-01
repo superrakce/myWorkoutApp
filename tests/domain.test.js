@@ -91,7 +91,8 @@ describe('equipment semantics', () => {
       part: 'chest',
       equipment: ['dumbbell'],
     })
-    expect(list.map((e) => e.id)).toEqual(['press'])
+    expect(list.map((e) => e.id)).toContain('press')
+    expect(list.every((e) => e.primary.includes('chest') && e.equipment.includes('dumbbell'))).toBe(true)
   })
   it('uses OR equipment and ALL required equipment in owned mode', () => {
     expect(

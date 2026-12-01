@@ -350,6 +350,10 @@ const pairs = {
   confirm: ['Confirm', '確認'],
   rest: ['Rest', '休息'],
   setProgress: ['Set {set} of {total}', '第 {set}／{total} 組'],
+  unrated: ['Unrated', '未標示難度'],
+  moreExercises: ['Show more exercises', '顯示更多動作'],
+  exerciseSource: ['Exercise data from', '動作資料來源'],
+  exerciseLicense: ['License', '授權'],
   exCount: ['{count} exercises', '{count} 個動作'],
 }
 const names = {
@@ -365,6 +369,8 @@ const names = {
   calves: ['Calves', '小腿'],
   forearms: ['Forearms', '前臂'],
   wrist: ['Wrist', '手腕'],
+  neck: ['Neck', '頸部'],
+  full_body: ['Full body', '全身'],
   bodyweight: ['Bodyweight', '徒手'],
   dumbbell: ['Dumbbell', '啞鈴'],
   barbell: ['Barbell', '槓鈴'],

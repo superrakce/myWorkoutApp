@@ -9,6 +9,17 @@ import { useAppStore, freshData } from '../src/stores/app.js'
 import { emptySync, capture, mergeEvents, materialize, conflicts } from '../src/services/syncGraph.js'
 const custom = () => ({ ...clone(exercises[0]), id: 'custom_test', name: { en: 'Orbit row', 'zh-TW': '環繞划船' } })
 describe('personal exercise library', () => {
+  it('imports both catalogs with unique IDs and valid definitions', () => {
+    const imported = exercises.filter((exercise) => exercise.catalogOrigin)
+    expect(new Set(exercises.map((exercise) => exercise.id)).size).toBe(exercises.length)
+    expect(imported.filter((exercise) => exercise.catalogOrigin === 'gym-guide')).toHaveLength(864)
+    expect(imported.filter((exercise) => exercise.catalogOrigin === 'exercise-dataset')).toHaveLength(1213)
+    expect(imported.filter((exercise) => !validateExercise(exercise)).map((exercise) => exercise.id)).toEqual([])
+    const burpee = resolveExercise('exercise-dataset-1160')
+    expect(burpee.name['zh-TW']).toBe('波比跳')
+    expect(burpee.steps['zh-TW'][0]).toContain('從站立位置開始')
+    expect(burpee).toMatchObject({ type: 'cardio', mode: 'time', difficulty: 'unrated' })
+  })
   it('validates bilingual names, known categories, equipment, IDs and primary parts', () => {
     expect(validateExercise(custom())).toBe(true)
     for (const change of [{ id: '../bad' }, { id: 123 }, { name: { en: ' ', 'zh-TW': '動作' } },

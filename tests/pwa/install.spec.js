@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('the Pages build is installable and a meal survives an offline reload', async ({
+test('the Pages build is installable and meals and exercise search work offline', async ({
   page,
   context,
   browserName,
@@ -9,7 +9,7 @@ test('the Pages build is installable and a meal survives an offline reload', asy
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await page.reload()
   await expect
-    .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state))
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state), { timeout: 15_000 })
     .toBe('activated')
 
   const manifestLink = page.locator('link[rel="manifest"]')
@@ -43,4 +43,10 @@ test('the Pages build is installable and a meal survives an offline reload', asy
   await expect(dialog).not.toBeVisible()
   await page.reload()
   await expect(page.getByText('Offline test meal', { exact: true })).toBeVisible()
+
+  await page.goto('./#/exercises')
+  await page.getByRole('textbox', { name: 'Search exercises in English or Chinese' }).fill('burpee')
+  await page.getByRole('button', { name: 'burpee', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('Exercises Dataset')
+  await expect(page.getByRole('dialog').locator('ol li')).not.toHaveCount(0)
 })

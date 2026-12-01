@@ -1,5 +1,9 @@
+import guideExercises from './gym-guide.json'
+import datasetExercises from './exercise-dataset.json'
+
 export const axes = ['chest', 'back', 'shoulders', 'arms', 'lower_body', 'core']
-export const parts = [...axes, 'glutes', 'quads', 'hamstrings', 'calves', 'forearms', 'wrist']
+export const parts = [...axes, 'glutes', 'quads', 'hamstrings', 'calves', 'forearms', 'wrist', 'neck', 'full_body']
+export const difficulties = ['beginner', 'intermediate', 'advanced', 'unrated']
 export const equipment = [
   'bodyweight',
   'dumbbell',
@@ -61,7 +65,7 @@ const rows = [
   ['stretch', 'Hip stretch', '髖部伸展', 'glutes', 'bodyweight', 'mobility', 'time'],
   ['wrist', 'Wrist mobility', '手腕活動', 'wrist', 'bodyweight', 'recovery', 'time'],
 ]
-export const exercises = rows.map(
+const originalExercises = rows.map(
   ([id, en, zh, primary, eq, type = 'strength', mode = 'reps'], i) => ({
     id,
     name: { en, 'zh-TW': zh },
@@ -95,7 +99,9 @@ export const exercises = rows.map(
     },
   }),
 )
-export const findExercise = (id) => exercises.find((e) => e.id === id)
+export const exercises = [...originalExercises, ...guideExercises, ...datasetExercises]
+const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
+export const findExercise = (id) => exercisesById.get(id)
 export const item = (id) => ({
   exerciseId: id,
   mode: findExercise(id).mode,
