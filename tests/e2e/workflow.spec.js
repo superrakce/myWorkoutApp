@@ -213,7 +213,10 @@ test('a custom Tabata starts from the plan card, rings at each phase, and can be
   await page.getByLabel('Cooldown (Seconds)', { exact: true }).fill('1')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await page.getByRole('textbox', { name: 'Search exercises in English or Chinese' }).fill('Bodyweight squat')
-  await page.getByRole('button', { name: 'Add to plan', exact: true }).click()
+  const squat = page.locator('.exercise-card').filter({
+    has: page.getByRole('button', { name: 'Bodyweight squat', exact: true }),
+  })
+  await squat.getByRole('button', { name: 'Add to plan', exact: true }).click()
   const exerciseDialog = page.getByRole('dialog')
   expect(await exerciseDialog.getByRole('option', { name: 'Quick Tabata', exact: true }).evaluate((option) => option.selected)).toBe(true)
   await exerciseDialog.getByRole('button', { name: 'Add', exact: true }).click()
