@@ -35,6 +35,7 @@ test('moves an existing food by mouse or by choosing a meal and persists it', as
   await expect(slot(page, 'dinner')).toContainText('125 kcal')
   await expect(page.locator('.nutrition-metrics')).toContainText(/20\s*g/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('status')).toHaveText('Moved Test toast to Dinner')
   await page.reload()
   await expect(slot(page, 'dinner')).toContainText(food)
 
@@ -45,6 +46,7 @@ test('moves an existing food by mouse or by choosing a meal and persists it', as
   await picker.selectOption('lunch')
   await expect(slot(page, 'dinner')).not.toContainText(food)
   await expect(slot(page, 'lunch')).toContainText(food)
+  await expect(page.getByRole('status')).toHaveText('Moved Test toast to Lunch')
 
   const lunch = await center(handle(page))
   await page.mouse.move(lunch.x, lunch.y)
